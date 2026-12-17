@@ -64,9 +64,14 @@
 
   // "credentialless": abre el sistema sin las cuentas de Google del celular (evita el error de Drive con varias cuentas)
   marco.src = CONFIG.urlSistema + (CONFIG.urlSistema.indexOf("?") >= 0 ? "&" : "?") + "colegio=" + encodeURIComponent(CONFIG.colegio);
-  marco.addEventListener("load", function () {
+  var esperandoSesion = false;
+  function quitarCarga() {
     var c = document.getElementById("carga");
-    setTimeout(function () { c.style.opacity = "0"; setTimeout(function () { c.style.display = "none"; }, 450); }, 600);
+    if (!c || c.style.display === "none") return;
+    c.style.opacity = "0"; setTimeout(function () { c.style.display = "none"; }, 450);
+  }
+  marco.addEventListener("load", function () {
+    setTimeout(function () { if (!esperandoSesion) quitarCarga(); }, 600);
   });
 
   // ===== Comunicación con el sistema (está dentro de marcos anidados de Google) =====
@@ -76,21 +81,51 @@
     try { for (var i = 0; i < w.length; i++) enviarATodos(w[i], msg, nivel + 1); } catch (e) {}
   }
   function enviar(msg) { msg.app = "notas-pwa"; enviarATodos(marco.contentWindow, msg, 0); }
-  setInterval(function () { if (!sesion) enviar({ tipo: "hola" }); }, 2000);
+  setInterval(function () { enviar({ tipo: "hola" }); }, 2500);
+
+  // ===== Recordar la sesión en este celular =====
+  // El sistema entrega una llave segura al iniciar sesión; la app la guarda y la usa al volver a abrirse.
+  var CLAVE_TOKEN = "token_sesion_" + CONFIG.colegio;
+  function leerToken() { try { return localStorage.getItem(CLAVE_TOKEN); } catch (e) { return null; } }
+  function borrarToken() { try { localStorage.removeItem(CLAVE_TOKEN); } catch (e) {} }
+  var intentoRestaurar = false;
+  // Si hay sesión guardada, la pantalla de carga se mantiene hasta entrar (máximo 10 s) para no mostrar el login
+  if (leerToken()) { esperandoSesion = true; setTimeout(quitarCarga, 10000); }
 
   window.addEventListener("message", function (ev) {
     var d = ev.data || {};
     if (d.app !== "notas-escolar") return;
     if (!/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
     if (d.tipo === "sesion" && d.usuarioId) {
+      var nuevo = !sesion || sesion.usuarioId !== d.usuarioId;
       sesion = { usuarioId: d.usuarioId, colegioId: d.colegioId, nombre: d.nombre || "" };
-      huboSesion = true;
-      prepararNotificaciones();
+      quitarCarga();
+      if (nuevo) prepararNotificaciones();
       if (abrirConPendiente) { var c = abrirConPendiente; abrirConPendiente = null; enviar({ tipo: "abrir-chat", con: Number(c) }); }
     }
     if (d.tipo === "sin-sesion") {
-      if (huboSesion) desactivarEnEsteEquipo();   // cerró sesión: este celular deja de recibir sus avisos
-      sesion = null; huboSesion = false; ocultarAviso();
+      sesion = null; ocultarAviso();
+      var t = leerToken();
+      if (t && !intentoRestaurar) {
+        intentoRestaurar = true;
+        // La llave solo se entrega al marco del sistema que respondió, nunca a otro
+        try { ev.source.postMessage({ app: "notas-pwa", tipo: "restaurar", token: t }, ev.origin); } catch (e) {}
+      } else {
+        quitarCarga();
+      }
+    }
+    if (d.tipo === "guardar-token" && d.token) {
+      try { localStorage.setItem(CLAVE_TOKEN, String(d.token)); } catch (e) {}
+      intentoRestaurar = true;
+    }
+    if (d.tipo === "token-invalido") { borrarToken(); quitarCarga(); }
+    if (d.tipo === "cerro-sesion") {
+      // Cerró sesión a propósito: se olvida la llave y este celular deja de recibir sus avisos
+      var tk = leerToken();
+      if (tk) rpc("cerrar_sesion_app", { p_token: tk }).catch(function () {});
+      borrarToken(); intentoRestaurar = true;
+      desactivarEnEsteEquipo();
+      sesion = null; ocultarAviso();
     }
   });
 
