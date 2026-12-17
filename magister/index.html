@@ -6,6 +6,9 @@
 <title>Magister College</title>
 <meta name="theme-color" content="#e5a800">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://xeyoxtpjmboagsczajfb.supabase.co">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -84,13 +87,16 @@
     try { for (var i = 0; i < w.length; i++) enviarATodos(w[i], msg, nivel + 1); } catch (e) {}
   }
   function enviar(msg) { msg.app = "notas-pwa"; enviarATodos(marco.contentWindow, msg, 0); }
-  setInterval(function () { enviar({ tipo: "hola" }); }, 2500);
+  // Pregunta seguido hasta que el sistema responda; luego, con calma
+  var sistemaRespondio = false;
+  (function saludar() { enviar({ tipo: "hola" }); setTimeout(saludar, sistemaRespondio ? 3000 : 300); })();
 
   // ===== Recordar la sesión en este celular =====
   // El sistema entrega una llave segura al iniciar sesión; la app la guarda y la usa al volver a abrirse.
   var CLAVE_TOKEN = "token_sesion_" + CONFIG.colegio;
+  var CLAVE_COPIA = "copia_sesion_" + CONFIG.colegio;   // copia para abrir al instante (se verifica luego)
   function leerToken() { try { return localStorage.getItem(CLAVE_TOKEN); } catch (e) { return null; } }
-  function borrarToken() { try { localStorage.removeItem(CLAVE_TOKEN); } catch (e) {} }
+  function borrarToken() { try { localStorage.removeItem(CLAVE_TOKEN); localStorage.removeItem(CLAVE_COPIA); } catch (e) {} }
   var intentoRestaurar = false;
   // Si hay sesión guardada, la pantalla de carga se mantiene hasta entrar (máximo 10 s) para no mostrar el login
   if (leerToken()) { esperandoSesion = true; setTimeout(quitarCarga, 10000); }
@@ -99,7 +105,9 @@
     var d = ev.data || {};
     if (d.app !== "notas-escolar") return;
     if (!/\.googleusercontent\.com$/.test(new URL(ev.origin).hostname)) return;
+    sistemaRespondio = true;
     if (d.tipo === "sesion" && d.usuarioId) {
+      if (d.instantanea && leerToken()) { try { localStorage.setItem(CLAVE_COPIA, String(d.instantanea)); } catch (e) {} }
       var nuevo = !sesion || sesion.usuarioId !== d.usuarioId;
       sesion = { usuarioId: d.usuarioId, colegioId: d.colegioId, nombre: d.nombre || "" };
       quitarCarga();
@@ -112,7 +120,8 @@
       if (t && !intentoRestaurar) {
         intentoRestaurar = true;
         // La llave solo se entrega al marco del sistema que respondió, nunca a otro
-        try { ev.source.postMessage({ app: "notas-pwa", tipo: "restaurar", token: t }, ev.origin); } catch (e) {}
+        var copia = null; try { copia = localStorage.getItem(CLAVE_COPIA); } catch (e) {}
+        try { ev.source.postMessage({ app: "notas-pwa", tipo: "restaurar", token: t, instantanea: copia }, ev.origin); } catch (e) {}
       } else {
         quitarCarga();
       }
