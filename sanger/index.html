@@ -39,7 +39,7 @@
   <div class="barra"></div>
   <div class="s">Cargando…</div>
 </div>
-<iframe id="app" title="Colegio Sanger" allow="camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation"></iframe>
+<iframe id="app" credentialless title="Colegio Sanger" allow="camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation"></iframe>
 <button id="instalar">📲 Instalar app</button>
 <div id="aviso"><div id="avisoTexto"></div><div class="fila" id="avisoBotones"></div></div>
 
@@ -62,6 +62,7 @@
   var instalada = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   var soportaPush = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
 
+  // "credentialless": abre el sistema sin las cuentas de Google del celular (evita el error de Drive con varias cuentas)
   marco.src = CONFIG.urlSistema + (CONFIG.urlSistema.indexOf("?") >= 0 ? "&" : "?") + "colegio=" + encodeURIComponent(CONFIG.colegio);
   marco.addEventListener("load", function () {
     var c = document.getElementById("carga");
