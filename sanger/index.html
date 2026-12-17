@@ -16,7 +16,7 @@
   html, body { margin: 0; height: 100%; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
   #carga { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0041a5; color: #fff; z-index: 5; transition: opacity .4s; }
-  #carga img { width: 112px; height: 112px; border-radius: 24px; background: #fff; }
+  #carga img { width: 112px; height: 112px; border-radius: 24px; background: #fff; object-fit: contain; padding: 8px; box-sizing: border-box; }
   #carga .t { font-size: 20px; font-weight: 700; }
   #carga .s { font-size: 13px; opacity: .85; }
   .barra { width: 140px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.3); overflow: hidden; }
@@ -34,7 +34,7 @@
 </head>
 <body>
 <div id="carga">
-  <img src="icon-192.png" alt="">
+  <img id="logoCarga" src="icon-192.png" alt="">
   <div class="t">Colegio Sanger</div>
   <div class="barra"></div>
   <div class="s">Cargando…</div>
@@ -47,11 +47,14 @@
 (function () {
   // ===== Configuración de este colegio =====
   var CONFIG = {
-    urlSistema: "https://script.google.com/macros/s/AKfycbxQdUSRzdo9OL37JJAlP95cKvFyYwSBxnbjmYRxx5tqkd8go-mS_LJrF6ixHs3pO9FD0w/exec",
+    urlSistema: "https://script.google.com/macros/s/AKfycbyI2CCTI0cl6MawCwhR6i_L23oVg7dOjZ9jT78owgsTab1evmotu6EyLW9Ablt2neQ0Yw/exec",
     colegio: "colegiosanger",
     supabaseUrl: "https://xeyoxtpjmboagsczajfb.supabase.co",
     supabaseKey: "sb_publishable_edgpz54Eoiqq7QiAXSszEg_YA_Fohg9"
   };
+
+  // Logo real del colegio en la pantalla de carga (si no carga, queda el ícono)
+  (function () { var l = new Image(); l.onload = function () { document.getElementById("logoCarga").src = l.src; }; l.src = "https://lh3.googleusercontent.com/d/1kEBQnUXjjY0T071v7NELkGoSyZ8UfJK9=s256"; })();
 
   var marco = document.getElementById("app");
   var params = new URLSearchParams(location.search);
