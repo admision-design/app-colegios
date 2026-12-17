@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparar el ícono de la app con el logo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 30px auto; padding: 0 16px; color: #0f172a; }
+  canvas { border: 1px solid #e2e8f0; border-radius: 16px; width: 192px; height: 192px; }
+  button, input, label { font-size: 15px; }
+  button { padding: 10px 16px; border: 0; border-radius: 10px; background: #0041a5; color: #fff; font-weight: 700; cursor: pointer; margin: 4px 4px 4px 0; }
+  .fila { margin: 12px 0; }
+</style>
+</head>
+<body>
+<h2>Ícono de la app con el logo del colegio</h2>
+<p>1. Elige la imagen del logo. 2. Ajusta el fondo. 3. Descarga los dos archivos y súbelos a la carpeta del colegio (reemplazando los que hay).</p>
+<div class="fila"><input type="file" id="archivo" accept="image/*"></div>
+<div class="fila"><label>Color de fondo: <input type="color" id="fondo" value="#ffffff"></label>
+  <label style="margin-left:12px">Margen: <input type="range" id="margen" min="0" max="30" value="12"></label></div>
+<canvas id="vista" width="512" height="512"></canvas>
+<div class="fila">
+  <button onclick="bajar(192)">Descargar icon-192.png</button>
+  <button onclick="bajar(512)">Descargar icon-512.png</button>
+</div>
+<script>
+  let img = null;
+  const lienzo = document.getElementById('vista');
+  function dibujar(c, tam) {
+    const x = c.getContext('2d');
+    x.fillStyle = document.getElementById('fondo').value; x.fillRect(0, 0, tam, tam);
+    if (!img) return;
+    const m = tam * Number(document.getElementById('margen').value) / 100, area = tam - 2 * m;
+    const k = Math.min(area / img.width, area / img.height), w = img.width * k, h = img.height * k;
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(img, (tam - w) / 2, (tam - h) / 2, w, h);
+  }
+  function refrescar() { dibujar(lienzo, 512); }
+  document.getElementById('archivo').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const i = new Image(); i.onload = () => { img = i; refrescar(); }; i.src = URL.createObjectURL(f);
+  };
+  document.getElementById('fondo').oninput = refrescar;
+  document.getElementById('margen').oninput = refrescar;
+  function bajar(tam) {
+    const c = document.createElement('canvas'); c.width = c.height = tam; dibujar(c, tam);
+    const a = document.createElement('a'); a.download = 'icon-' + tam + '.png'; a.href = c.toDataURL('image/png'); a.click();
+  }
+  refrescar();
+</script>
+</body>
+</html>
